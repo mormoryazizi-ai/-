@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>میکسر و استودیوی صوتی پیشرفته</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap');
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #0f172a; /* مشکی نوک مدادی تیره */
+            color: #e2e8f0; /* رنگ متن روشن */
+            direction: rtl;
+        }
+        /* بهینه‌سازی برای نمایشگرهای کوچک موبایل */
+        .main-container {
+            max-width: 960px;
+            margin: auto;
+            padding: 1rem;
+        }
+        
+        .control-panel {
+            background-color: #1e293b; /* خاکستری تیره */
+            border: 1px solid #334155;
+        }
+        .track-item {
+            background-color: rgba(163, 230, 53, 0.25); /* لیمویی روشن و شفاف */
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(163, 230, 53, 0.4);
+            transition: all 0.3s ease;
+        }
+        .track-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap; /* برای جلوگیری از سرریز در موبایل */
+        }
+        /* نوار پیمایش خاکستری */
+        input#timeScrubber::-webkit-slider-runnable-track {
+            background-color: #6b7280; /* رنگ خاکستری */
+            border-radius: 9999px;
+            height: 8px;
+        }
+        input#timeScrubber::-moz-range-track {
+            background-color: #6b7280; /* رنگ خاکستری */
+            border-radius: 9999px;
+            height: 8px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #cbd5e1;
+            cursor: pointer;
+            border-radius: 50%;
+            transition: background 0.3s;
+        }
+        input[type=range]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #cbd5e1;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+        input[type=range]:hover::-webkit-slider-thumb {
+            background: #94a3b8;
+        }
+        .accordion-header {
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.3s;
+        }
+        .accordion-content {
+            display: none;
+        }
+        .accordion-content.open {
+            display: block;
+        }
+        .chevron {
+            transition: transform 0.3s ease;
+        }
+        .chevron.rotated {
+            transform: rotate(180deg);
+        }
+        
+        /* دکمه‌های اصلی سبز */
+        .btn-green {
+            background-color: #22c55e; /* green-500 */
+            color: #1f2937;
+        }
+        .btn-green:hover {
+            background-color: #16a34a; /* green-600 */
+        }
+        
+        /* دکمه ضبط قرمز */
+        .btn-red {
+            background-color: #dc2626; /* red-600 */
+            color: #ffffff;
+        }
+        .btn-red:hover {
+            background-color: #b91c1c; /* red-700 */
+        }
+
+        /* فیلدهای عددی و فلش‌های دستی */
+        .number-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        .number-input-wrapper input[type=number] {
+            -moz-appearance: textfield;
+            text-align: center;
+            width: 4rem;
+        }
+        .number-input-wrapper input[type=number]::-webkit-inner-spin-button, 
+        .number-input-wrapper input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .number-input-wrapper button {
+            width: 1.5rem;
+            height: 1.5rem;
+            background-color: #4b5563; /* gray-600 */
+            color: #fff;
+            border-radius: 0.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            font-size: 1rem;
+            transition: background-color 0.2s;
+        }
+        .number-input-wrapper button:hover {
+            background-color: #6b7280; /* gray-500 */
+        }
+
+        /* آیکون های فونت-آوسام */
+        .fa-solid {
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+        }
+
+        /* دکمه‌های کنترلی تراک بهینه شده برای موبایل */
+        .track-control-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem; /* فاصله کمتر برای موبایل */
+            justify-content: flex-end; /* تراز به سمت راست */
+        }
+        .track-control-buttons button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem; /* متن کوچکتر */
+            border-radius: 9999px; /* دکمه‌های گرد */
+            transition: transform 0.2s;
+            min-width: 4rem; /* حداقل عرض دکمه برای لمس راحت */
+        }
+        .track-control-buttons button:hover {
+            transform: scale(1.05);
+        }
+        
+        /* استایل جدید برای دکمه بارگذاری */
+        .upload-button {
+            background-image: linear-gradient(to right, #4c1d95, #6d28d9, #7c3aed);
+            color: white;
+            font-weight: bold;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease-in-out;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .upload-button:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4 bg-gray-900">
+
+<div class="main-container bg-gray-800 p-6 rounded-3xl shadow-2xl w-full">
+    <h1 class="text-3xl font-bold text-center text-lime-300 mb-6">میکسر و استودیوی صوتی پیشرفته</h1>
+
+    <!-- پنل تنظیمات سراسری -->
+    <div class="control-panel p-4 rounded-2xl flex flex-col gap-4 shadow-md mb-6">
+        <h2 class="text-xl font-bold text-lime-300">تنظیمات سراسری (Master)</h2>
+        
+        <div class="flex flex-col gap-4">
+            <!-- دکمه‌های کنترل پخش -->
+            <div class="flex items-center justify-between gap-2 w-full">
+                <button id="playFromStartBtn" class="btn-green font-bold py-2 px-4 rounded-full flex-1 shadow-lg transition-transform transform hover:scale-105">
+                    پخش از ابتدا
+                </button>
+                <button id="playBtn" class="btn-green font-bold py-2 px-4 rounded-full flex-1 shadow-lg transition-transform transform hover:scale-105">
+                    پخش
+                </button>
+                <button id="pauseBtn" class="btn-green font-bold py-2 px-4 rounded-full flex-1 shadow-lg transition-transform transform hover:scale-105">
+                    مکث
+                </button>
+            </div>
+            
+            <!-- نوار پیمایش -->
+            <div class="w-full">
+                <label for="timeScrubber" class="block text-sm font-medium text-gray-400 mb-1">نوار پیمایش صوت:</label>
+                <input type="range" id="timeScrubber" value="0" min="0" max="100" step="0.01" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+            </div>
+        </div>
+
+        <!-- کنترل‌های سراسری -->
+        <div class="flex flex-col md:flex-row items-center gap-4">
+            <div class="flex items-center gap-2 w-full md:w-1/2">
+                <label for="masterVolume" class="text-sm w-24 text-gray-400">ولوم اصلی:</label>
+                <div class="slider-container flex-1">
+                    <input type="range" id="masterVolume" min="0" max="2" value="1" step="0.01" class="flex-1 h-2 bg-green-500 rounded-lg appearance-none cursor-pointer">
+                    <div class="number-input-wrapper">
+                        <button id="masterVolume-down">-</button>
+                        <input type="number" id="masterVolume-num" min="0" max="2" value="1" step="0.01" class="bg-gray-700 text-center rounded-md p-1 text-sm">
+                        <button id="masterVolume-up">+</button>
+                    </div>
+                    <span class="text-xs text-gray-400">[0, 2]</span>
+                </div>
+            </div>
+            <button id="downloadBtn" class="btn-green font-bold py-2 px-6 rounded-full shadow-lg transition-transform transform hover:scale-105 w-full md:w-auto">
+                دانلود فایل نهایی
+            </button>
+        </div>
+
+        <!-- اکولایزر سراسری -->
+        <div class="rounded-lg bg-gray-700 p-3">
+            <div class="accordion-header flex items-center justify-between text-sm font-bold text-gray-300">
+                <span>اکولایزر سراسری (Master EQ)</span>
+                <svg class="chevron h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            </div>
+            <div class="accordion-content pt-2 space-y-2">
+                <div class="flex items-center gap-2">
+                    <label for="master-eq-low" class="text-xs w-16">بم (Low):</label>
+                    <div class="slider-container flex-1">
+                        <input type="range" id="master-eq-low" min="-20" max="20" value="0" step="0.1" class="flex-1">
+                        <div class="number-input-wrapper">
+                            <button id="master-eq-low-down">-</button>
+                            <input type="number" id="master-eq-low-num" min="-20" max="20" value="0" step="0.1" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                            <button id="master-eq-low-up">+</button>
+                        </div>
+                        <span class="text-xs w-8 text-center text-gray-400">dB [-20, 20]</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="master-eq-mid" class="text-xs w-16">میانی (Mid):</label>
+                    <div class="slider-container flex-1">
+                        <input type="range" id="master-eq-mid" min="-20" max="20" value="0" step="0.1" class="flex-1">
+                        <div class="number-input-wrapper">
+                            <button id="master-eq-mid-down">-</button>
+                            <input type="number" id="master-eq-mid-num" min="-20" max="20" value="0" step="0.1" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                            <button id="master-eq-mid-up">+</button>
+                        </div>
+                        <span class="text-xs w-8 text-center text-gray-400">dB [-20, 20]</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="master-eq-high" class="text-xs w-16">زیر (High):</label>
+                    <div class="slider-container flex-1">
+                        <input type="range" id="master-eq-high" min="-20" max="20" value="0" step="0.1" class="flex-1">
+                        <div class="number-input-wrapper">
+                            <button id="master-eq-high-down">-</button>
+                            <input type="number" id="master-eq-high-num" min="-20" max="20" value="0" step="0.1" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                            <button id="master-eq-high-up">+</button>
+                        </div>
+                        <span class="text-xs w-8 text-center text-gray-400">dB [-20, 20]</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- بخش پیغام‌ها -->
+    <div id="messageBox" class="hidden text-center p-3 rounded-xl bg-slate-700 text-lime-300 font-medium">
+        <!-- پیام‌ها اینجا نمایش داده می‌شوند -->
+    </div>
+
+    <!-- کانتینر تراک‌ها -->
+    <div id="tracksContainer" class="space-y-4">
+        <!-- تراک‌ها به صورت پویا اینجا اضافه می‌شوند -->
+    </div>
+
+    <!-- دکمه اضافه کردن تراک -->
+    <div class="text-center mt-6">
+        <button id="addTrackBtn" class="bg-gray-600 hover:bg-gray-500 text-gray-200 font-bold py-2 px-6 rounded-full transition-transform transform hover:scale-105">
+            + اضافه کردن تراک جدید
+        </button>
+    </div>
+
+    <!-- مودال ضبط صدا -->
+    <div id="recordModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center p-4">
+        <div class="bg-gray-800 p-6 rounded-3xl shadow-xl w-full max-w-sm text-center space-y-4">
+            <h2 class="text-xl font-bold">در حال ضبط صدا...</h2>
+            <div id="recordingStatus" class="text-gray-400">آماده برای ضبط.</div>
+            <div class="flex justify-center gap-4">
+                <button id="startRecordingBtn" class="btn-red text-white py-2 px-4 rounded-full font-bold transition-colors hover:bg-red-700">شروع ضبط</button>
+                <button id="stopRecordingBtn" class="bg-gray-500 text-white py-2 px-4 rounded-full font-bold transition-colors hover:bg-gray-600 hidden">توقف ضبط</button>
+                <button id="cancelRecordingBtn" class="bg-gray-700 text-gray-200 py-2 px-4 rounded-full font-bold transition-colors hover:bg-gray-600">لغو</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // تنظیم متغیرهای جهانی
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = new AudioContext();
+    const tracks = [];
+    let isRecording = false;
+    let mediaRecorder;
+    let audioChunks = [];
+    let playbackAnimationId; // برای نگهداری شناسه requestAnimationFrame
+    let isPlaying = false;
+    let totalDuration = 0;
+    let activeTrackForRecording = null;
+    let startTime = 0;
+    let currentPlaybackPosition = 0;
+    
+    // یک پاسخ ضربه‌ای (Impulse Response) ساده برای افکت ریورب ایجاد می‌کنیم
+    const impulseResponseBuffer = createImpulseResponse(2.5, 3); // 2.5 ثانیه، 30 درصد دیفیوژن
+
+    // گره‌های اصلی میکس
+    const masterLowEq = audioCtx.createBiquadFilter();
+    masterLowEq.type = 'lowshelf';
+    masterLowEq.frequency.value = 320;
+    masterLowEq.gain.value = 0; // مقدار پیش فرض 0
+    const masterMidEq = audioCtx.createBiquadFilter();
+    masterMidEq.type = 'peaking';
+    masterMidEq.frequency.value = 1000;
+    masterMidEq.Q.value = 1;
+    masterMidEq.gain.value = 0; // مقدار پیش فرض 0
+    const masterHighEq = audioCtx.createBiquadFilter();
+    masterHighEq.type = 'highshelf';
+    masterHighEq.frequency.value = 3200;
+    masterHighEq.gain.value = 0; // مقدار پیش فرض 0
+    const masterGain = audioCtx.createGain();
+    masterGain.gain.value = 1; // مقدار پیش فرض 1
+    const masterCompressor = audioCtx.createDynamicsCompressor();
+    
+    // اتصال گره‌های اصلی میکس
+    masterGain.connect(masterLowEq);
+    masterLowEq.connect(masterMidEq);
+    masterMidEq.connect(masterHighEq);
+    masterHighEq.connect(masterCompressor);
+    masterCompressor.connect(audioCtx.destination);
+    
+    // انتخاب عناصر DOM
+    const playFromStartBtn = document.getElementById('playFromStartBtn');
+    const playBtn = document.getElementById('playBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const addTrackBtn = document.getElementById('addTrackBtn');
+    const tracksContainer = document.getElementById('tracksContainer');
+    const timeScrubber = document.getElementById('timeScrubber');
+    const messageBox = document.getElementById('messageBox');
+    
+    const masterVolumeSlider = document.getElementById('masterVolume');
+    const masterVolumeNum = document.getElementById('masterVolume-num');
+    const masterVolumeUpBtn = document.getElementById('masterVolume-up');
+    const masterVolumeDownBtn = document.getElementById('masterVolume-down');
+
+    const masterEqLowSlider = document.getElementById('master-eq-low');
+    const masterEqLowNum = document.getElementById('master-eq-low-num');
+    const masterEqLowUpBtn = document.getElementById('master-eq-low-up');
+    const masterEqLowDownBtn = document.getElementById('master-eq-low-down');
+    
+    const masterEqMidSlider = document.getElementById('master-eq-mid');
+    const masterEqMidNum = document.getElementById('master-eq-mid-num');
+    const masterEqMidUpBtn = document.getElementById('master-eq-mid-up');
+    const masterEqMidDownBtn = document.getElementById('master-eq-mid-down');
+    
+    const masterEqHighSlider = document.getElementById('master-eq-high');
+    const masterEqHighNum = document.getElementById('master-eq-high-num');
+    const masterEqHighUpBtn = document.getElementById('master-eq-high-up');
+    const masterEqHighDownBtn = document.getElementById('master-eq-high-down');
+
+    const recordModal = document.getElementById('recordModal');
+    const startRecordingBtn = document.getElementById('startRecordingBtn');
+    const stopRecordingBtn = document.getElementById('stopRecordingBtn');
+    const cancelRecordingBtn = document.getElementById('cancelRecordingBtn');
+    const recordingStatus = document.getElementById('recordingStatus');
+
+    // تابع نمایش پیغام در رابط کاربری
+    function showMessage(message, type = 'info') {
+        messageBox.textContent = message;
+        messageBox.className = `text-center p-3 rounded-xl font-medium mt-4`;
+        if (type === 'info') {
+            messageBox.classList.add('bg-gray-700', 'text-lime-300');
+        } else if (type === 'error') {
+            messageBox.classList.add('bg-red-800', 'text-red-100');
+        } else if (type === 'success') {
+            messageBox.classList.add('bg-green-700', 'text-white');
+        }
+        messageBox.classList.remove('hidden');
+    }
+
+    // تابع برای ایجاد یک پاسخ ضربه‌ای (Impulse Response) برای افکت ریورب
+    function createImpulseResponse(duration, decay) {
+        let sampleRate = audioCtx.sampleRate;
+        let length = sampleRate * duration;
+        let buffer = audioCtx.createBuffer(2, length, sampleRate);
+        let left = buffer.getChannelData(0);
+        let right = buffer.getChannelData(1);
+
+        for (let i = 0; i < length; i++) {
+            let n = duration * sampleRate;
+            let val = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay);
+            left[i] = val;
+            right[i] = val;
+        }
+        return buffer;
+    }
+
+    // تابع برای ایجاد یک تراک جدید
+    function createTrackElement(trackId, fileName = 'فایل صوتی جدید', isRecorded = false) {
+        const trackElement = document.createElement('div');
+        trackElement.id = `track-${trackId}`;
+        trackElement.classList.add('track-item', 'p-4', 'rounded-xl', 'shadow-sm', 'space-y-4');
+
+        trackElement.innerHTML = `
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-2">
+                <span class="font-bold text-lg text-gray-100 flex-1 truncate">${fileName}</span>
+                <div class="track-control-buttons w-full md:w-auto">
+                    <button class="recordBtn bg-red-600 hover:bg-red-700 text-white font-bold transition-colors" title="ضبط صدا">
+                        ضبط
+                    </button>
+                    ${isRecorded ? '' : `<label for="file-input-${trackId}" class="upload-button">
+                        بارگذاری
+                        <input type="file" id="file-input-${trackId}" class="hidden" accept="audio/*">
+                    </label>`}
+                    <button class="muteBtn bg-green-500 hover:bg-green-600 text-white font-bold transition-colors" title="خاموش">
+                        خاموش
+                    </button>
+                    <button class="loopBtn bg-yellow-500 hover:bg-yellow-600 text-white font-bold transition-colors" title="تکرار">
+                        تکرار
+                    </button>
+                    <button class="removeTrackBtn text-red-400 hover:text-red-600 font-bold">
+                        حذف
+                    </button>
+                </div>
+            </div>
+            
+            <!-- کنترل‌های عمومی -->
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center gap-4">
+                    <label for="volume-${trackId}" class="text-sm w-16 text-gray-400">ولوم:</label>
+                    <div class="slider-container flex-1">
+                        <input type="range" id="volume-${trackId}" min="0" max="2" value="1" step="0.01" class="flex-1">
+                        <div class="number-input-wrapper">
+                            <button id="volume-${trackId}-down">-</button>
+                            <input type="number" id="volume-${trackId}-num" min="0" max="2" value="1" step="0.01" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                            <button id="volume-${trackId}-up">+</button>
+                        </div>
+                        <span class="text-xs text-gray-400">[0, 2]</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <label for="pan-${trackId}" class="text-sm w-16 text-gray-400">پنینگ:</label>
+                    <div class="slider-container flex-1">
+                        <input type="range" id="pan-${trackId}" min="-1" max="1" value="0" step="0.01" class="flex-1">
+                        <div class="number-input-wrapper">
+                            <button id="pan-${trackId}-down">-</button>
+                            <input type="number" id="pan-${trackId}-num" min="-1" max="1" value="0" step="0.01" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                            <button id="pan-${trackId}-up">+</button>
+                        </div>
+                        <span class="text-xs text-gray-400">[-1, 1]</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- پنل افکت‌ها و ابزارها -->
+            <div class="space-y-2">
+                <!-- برش صوت -->
+                <div class="rounded-lg bg-gray-700 p-3">
+                    <div class="accordion-header flex items-center justify-between text-sm font-bold text-gray-300">
+                        <span>برش صوت</span>
+                        <svg class="chevron h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+                    <div class="accordion-content pt-2 space-y-2">
+                        <div class="flex items-center gap-2">
+                            <label for="trim-start-${trackId}" class="text-xs w-20 text-gray-400">شروع (ثانیه):</label>
+                            <div class="slider-container flex-1">
+                                <input type="range" id="trim-start-${trackId}" min="0" max="100" value="0" step="0.01" class="flex-1">
+                                <div class="number-input-wrapper">
+                                    <button id="trim-start-${trackId}-down">-</button>
+                                    <input type="number" id="trim-start-${trackId}-num" min="0" max="100" value="0" step="0.01" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                                    <button id="trim-start-${trackId}-up">+</button>
+                                </div>
+                                <span class="text-xs w-10 text-center text-gray-400">s</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="trim-end-${trackId}" class="text-xs w-20 text-gray-400">پایان (ثانیه):</label>
+                            <div class="slider-container flex-1">
+                                <input type="range" id="trim-end-${trackId}" min="0" max="100" value="100" step="0.01" class="flex-1">
+                                <div class="number-input-wrapper">
+                                    <button id="trim-end-${trackId}-down">-</button>
+                                    <input type="number" id="trim-end-${trackId}-num" min="0" max="100" value="100" step="0.01" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                                    <button id="trim-end-${trackId}-up">+</button>
+                                </div>
+                                <span class="text-xs w-10 text-center text-gray-400">s</span>
+                            </div>
+                        </div>
+                        <button class="trimApplyBtn btn-green font-bold py-1 px-4 rounded-full text-xs transition-colors">
+                            اعمال برش
+                        </button>
+                    </div>
+                </div>
+
+                <!-- اکولایزر -->
+                <div class="rounded-lg bg-gray-700 p-3">
+                    <div class="accordion-header flex items-center justify-between text-sm font-bold text-gray-300">
+                        <span>اکولایزر (EQ)</span>
+                        <svg class="chevron h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+                    <div class="accordion-content pt-2 space-y-2">
+                        <div class="flex items-center gap-2">
+                            <label for="eq-low-${trackId}" class="text-xs w-16 text-gray-400">بم (Low):</label>
+                            <div class="slider-container flex-1">
+                                <input type="range" id="eq-low-${trackId}" min="-20" max="20" value="0" step="0.1" class="flex-1">
+                                <div class="number-input-wrapper">
+                                    <button id="eq-low-${trackId}-down">-</button>
+                                    <input type="number" id="eq-low-${trackId}-num" min="-20" max="20" value="0" step="0.1" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                                    <button id="eq-low-${trackId}-up">+</button>
+                                </div>
+                                <span class="text-xs w-8 text-center text-gray-400">dB [-20, 20]</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="eq-mid-${trackId}" class="text-xs w-16 text-gray-400">میانی (Mid):</label>
+                            <div class="slider-container flex-1">
+                                <input type="range" id="eq-mid-${trackId}" min="-20" max="20" value="0" step="0.1" class="flex-1">
+                                <div class="number-input-wrapper">
+                                    <button id="eq-mid-${trackId}-down">-</button>
+                                    <input type="number" id="eq-mid-${trackId}-num" min="-20" max="20" value="0" step="0.1" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                                    <button id="eq-mid-${trackId}-up">+</button>
+                                </div>
+                                <span class="text-xs w-8 text-center text-gray-400">dB [-20, 20]</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="eq-high-${trackId}" class="text-xs w-16 text-gray-400">زیر (High):</label>
+                            <div class="slider-container flex-1">
+                                <input type="range" id="eq-high-${trackId}" min="-20" max="20" value="0" step="0.1" class="flex-1">
+                                <div class="number-input-wrapper">
+                                    <button id="eq-high-${trackId}-down">-</button>
+                                    <input type="number" id="eq-high-${trackId}-num" min="-20" max="20" value="0" step="0.1" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                                    <button id="eq-high-${trackId}-up">+</button>
+                                </div>
+                                <span class="text-xs w-8 text-center text-gray-400">dB [-20, 20]</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- اکو (Echo) -->
+                <div class="rounded-lg bg-gray-700 p-3">
+                    <div class="accordion-header flex items-center justify-between text-sm font-bold text-gray-300">
+                        <span>اکو (Echo)</span>
+                        <svg class="chevron h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+                    <div class="accordion-content pt-2 space-y-2">
+                        <div class="flex items-center gap-2">
+                            <label for="echo-delay-${trackId}" class="text-xs w-16 text-gray-400">زمان تأخیر:</label>
+                            <div class="slider-container flex-1">
+                                <input type="range" id="echo-delay-${trackId}" min="0" max="8" value="0" step="0.01" class="flex-1">
+                                <div class="number-input-wrapper">
+                                    <button id="echo-delay-${trackId}-down">-</button>
+                                    <input type="number" id="echo-delay-${trackId}-num" min="0" max="8" value="0" step="0.01" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                                    <button id="echo-delay-${trackId}-up">+</button>
+                                </div>
+                                <span class="text-xs w-8 text-center text-gray-400">[0, 8]</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="echo-feedback-${trackId}" class="text-xs w-16 text-gray-400">فیدبک:</label>
+                            <div class="slider-container flex-1">
+                                <input type="range" id="echo-feedback-${trackId}" min="0" max="0.99" value="0" step="0.01" class="flex-1">
+                                <div class="number-input-wrapper">
+                                    <button id="echo-feedback-${trackId}-down">-</button>
+                                    <input type="number" id="echo-feedback-${trackId}-num" min="0" max="0.99" value="0" step="0.01" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                                    <button id="echo-feedback-${trackId}-up">+</button>
+                                </div>
+                                <span class="text-xs w-8 text-center text-gray-400">[0, 0.99]</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="echo-wet-${trackId}" class="text-xs w-16 text-gray-400">نسبت اثر:</label>
+                            <div class="slider-container flex-1">
+                                <input type="range" id="echo-wet-${trackId}" min="0" max="1" value="0" step="0.01" class="flex-1">
+                                <div class="number-input-wrapper">
+                                    <button id="echo-wet-${trackId}-down">-</button>
+                                    <input type="number" id="echo-wet-${trackId}-num" min="0" max="1" value="0" step="0.01" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                                    <button id="echo-wet-${trackId}-up">+</button>
+                                </div>
+                                <span class="text-xs w-8 text-center text-gray-400">[0, 1]</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ریورب (Reverb) -->
+                <div class="rounded-lg bg-gray-700 p-3">
+                    <div class="accordion-header flex items-center justify-between text-sm font-bold text-gray-300">
+                        <span>ریورب (Reverb)</span>
+                        <svg class="chevron h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+                    <div class="accordion-content pt-2 space-y-2">
+                        <div class="flex items-center gap-2">
+                            <label for="reverb-amount-${trackId}" class="text-xs w-16 text-gray-400">مقدار ریورب:</label>
+                            <div class="slider-container flex-1">
+                                <input type="range" id="reverb-amount-${trackId}" min="0" max="1" value="0" step="0.01" class="flex-1">
+                                <div class="number-input-wrapper">
+                                    <button id="reverb-amount-${trackId}-down">-</button>
+                                    <input type="number" id="reverb-amount-${trackId}-num" min="0" max="1" value="0" step="0.01" class="bg-gray-800 text-center rounded-md p-1 text-xs">
+                                    <button id="reverb-amount-${trackId}-up">+</button>
+                                </div>
+                                <span class="text-xs w-8 text-center text-gray-400">[0, 1]</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        tracksContainer.appendChild(trackElement);
+        return trackElement;
+    }
+
+    // تابع اصلی اضافه کردن تراک
+    function addTrack(audioBuffer = null, fileName = 'تراک جدید', isRecorded = false) {
+        const trackId = tracks.length;
+        const trackElement = createTrackElement(trackId, fileName, isRecorded);
+
+        // گره‌های پردازش صدا
+        const gainNode = audioCtx.createGain();
+        gainNode.gain.value = 1; // مقدار پیش‌فرض
+        const panNode = audioCtx.createStereoPanner();
+        
+        const lowEq = audioCtx.createBiquadFilter();
+        lowEq.type = 'lowshelf';
+        lowEq.frequency.value = 320;
+        lowEq.gain.value = 0; // مقدار پیش‌فرض
+        const midEq = audioCtx.createBiquadFilter();
+        midEq.type = 'peaking';
+        midEq.frequency.value = 1000;
+        midEq.Q.value = 1;
+        midEq.gain.value = 0; // مقدار پیش‌فرض
+        const highEq = audioCtx.createBiquadFilter();
+        highEq.type = 'highshelf';
+        highEq.frequency.value = 3200;
+        highEq.gain.value = 0; // مقدار پیش‌فرض
+
+        // گره‌های افکت اکو
+        const delayNode = audioCtx.createDelay(8); // حداکثر تاخیر 8 ثانیه
+        const feedbackNode = audioCtx.createGain();
+        const echoWetGain = audioCtx.createGain();
+        delayNode.connect(feedbackNode);
+        feedbackNode.connect(delayNode);
+        feedbackNode.connect(echoWetGain);
+        delayNode.delayTime.value = 0; // مقدار پیش‌فرض
+        feedbackNode.gain.value = 0; // مقدار پیش‌فرض
+        echoWetGain.gain.value = 0; // مقدار پیش‌فرض
+
+        // گره‌های افکت ریورب
+        const convolverNode = audioCtx.createConvolver();
+        convolverNode.buffer = impulseResponseBuffer;
+        const reverbWetGain = audioCtx.createGain();
+        reverbWetGain.gain.value = 0; // مقدار پیش‌فرض
+
+        // گره‌های اصلی و اتصال اولیه
+        const trackInputGain = audioCtx.createGain(); // گره ورودی برای تراک
+        trackInputGain.connect(lowEq);
+        lowEq.connect(midEq);
+        midEq.connect(highEq);
+
+        // تقسیم سیگنال به دو مسیر: اصلی و افکت‌ها
+        const mainSignalSplitter = audioCtx.createGain();
+        highEq.connect(mainSignalSplitter);
+
+        // مسیر اصلی (Dry)
+        mainSignalSplitter.connect(gainNode);
+
+        // مسیر افکت‌ها (Wet)
+        mainSignalSplitter.connect(delayNode);
+        mainSignalSplitter.connect(convolverNode);
+        convolverNode.connect(reverbWetGain);
+
+        // ترکیب سیگنال اصلی و افکت‌ها در یک گره نهایی
+        const finalMixGain = audioCtx.createGain();
+        gainNode.connect(finalMixGain);
+        echoWetGain.connect(finalMixGain);
+        reverbWetGain.connect(finalMixGain);
+        finalMixGain.connect(panNode); // اتصال به گره پنینگ
+        panNode.connect(masterGain); // اتصال نهایی به گره اصلی ولوم
+
+        const track = {
+            id: trackId,
+            element: trackElement,
+            source: null, // منبع صوتی در زمان پخش ایجاد می‌شود
+            buffer: audioBuffer,
+            gainNode,
+            panNode,
+            lowEq,
+            midEq,
+            highEq,
+            delayNode,
+            feedbackNode,
+            echoWetGain,
+            convolverNode,
+            reverbWetGain,
+            finalMixGain,
+            trackInputGain,
+            isPlaying: false,
+            isMuted: false,
+            isLooped: false,
+            duration: audioBuffer ? audioBuffer.duration : 0,
+            trimmedBuffer: null, // بافر برش خورده
+            trimmedStart: 0,
+            trimmedEnd: audioBuffer ? audioBuffer.duration : 0,
+            isRecorded: isRecorded,
+        };
+
+        tracks.push(track);
+        updateTotalDuration();
+
+        // اضافه کردن شنونده‌های رویداد برای کنترل‌های جدید
+        setupTrackControls(track);
+    }
+    
+    // تابع کمکی برای به‌روزرسانی حداکثر زمان کلی
+    function updateTotalDuration() {
+        let maxDuration = 0;
+        tracks.forEach(track => {
+            if (track.buffer) {
+                const currentDuration = track.trimmedBuffer ? track.trimmedBuffer.duration : track.buffer.duration;
+                if (currentDuration > maxDuration) {
+                    maxDuration = currentDuration;
+                }
+            }
+        });
+        totalDuration = maxDuration;
+        // نوار پیمایش همیشه روی 0 تا 100 تنظیم شده است
+    }
+    
+    // تابع کمکی برای هماهنگ‌سازی نوار، فیلد عددی و فلش‌ها
+    function syncControls(rangeId, numberId, upBtnId, downBtnId, callback) {
+        const rangeInput = document.getElementById(rangeId);
+        const numberInput = document.getElementById(numberId);
+        const upButton = document.getElementById(upBtnId);
+        const downButton = document.getElementById(downBtnId);
+
+        const updateValues = (value) => {
+            numberInput.value = value.toFixed(2);
+            rangeInput.value = value;
+            if (callback) callback(value);
+        };
+        
+        rangeInput.addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            updateValues(value);
+        });
+
+        numberInput.addEventListener('input', (e) => {
+            const min = parseFloat(numberInput.min);
+            const max = parseFloat(numberInput.max);
+            const value = parseFloat(e.target.value);
+            let newValue = isNaN(value) ? min : Math.min(Math.max(value, min), max);
+            
+            updateValues(newValue);
+        });
+        
+        upButton.addEventListener('click', () => {
+            const step = parseFloat(numberInput.step) || 1;
+            const currentVal = parseFloat(numberInput.value) || 0;
+            const max = parseFloat(numberInput.max);
+            const newValue = Math.min(currentVal + step, max);
+            updateValues(newValue);
+        });
+        
+        downButton.addEventListener('click', () => {
+            const step = parseFloat(numberInput.step) || 1;
+            const currentVal = parseFloat(numberInput.value) || 0;
+            const min = parseFloat(numberInput.min);
+            const newValue = Math.max(currentVal - step, min);
+            updateValues(newValue);
+        });
+    }
+
+    // تابع کمکی برای تنظیم شنونده‌های رویداد هر تراک
+    function setupTrackControls(track) {
+        const { id, element, lowEq, midEq, highEq, delayNode, feedbackNode, echoWetGain, reverbWetGain, panNode } = track;
+        
+        // بارگذاری فایل
+        if (!track.isRecorded) {
+            element.querySelector(`#file-input-${id}`).addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    try {
+                        const buffer = await decodeFile(file);
+                        track.buffer = buffer;
+                        track.duration = buffer.duration;
+                        track.trimmedEnd = buffer.duration; // تنظیم پایان برش اولیه
+                        element.querySelector('span').textContent = file.name;
+                        updateTotalDuration();
+                        updateTrimSliders(track);
+                        showMessage(`فایل صوتی "${file.name}" با موفقیت بارگذاری شد.`, 'success');
+                    } catch (e) {
+                        showMessage('خطا در بارگذاری یا رمزگشایی فایل صوتی.', 'error');
+                        console.error(e);
+                    }
+                }
+            });
+        }
+        
+        // دکمه حذف تراک
+        element.querySelector('.removeTrackBtn').addEventListener('click', () => {
+            if (track.isPlaying) {
+                stopPlayback();
+            }
+            element.remove();
+            const index = tracks.indexOf(track);
+            if (index > -1) {
+                tracks.splice(index, 1);
+            }
+            updateTotalDuration();
+            showMessage(`تراک "${element.querySelector('span').textContent}" حذف شد.`, 'info');
+        });
+
+        // دکمه خاموش
+        const muteBtn = element.querySelector('.muteBtn');
+        muteBtn.addEventListener('click', () => {
+            if (track.isMuted) {
+                track.gainNode.gain.value = element.querySelector(`#volume-${id}-num`).value; // روشن
+                track.isMuted = false;
+                muteBtn.textContent = 'خاموش';
+                muteBtn.classList.remove('bg-gray-500');
+                muteBtn.classList.add('bg-green-500', 'hover:bg-green-600');
+            } else {
+                track.gainNode.gain.value = 0; // خاموش
+                track.isMuted = true;
+                muteBtn.textContent = 'روشن';
+                muteBtn.classList.remove('bg-green-500', 'hover:bg-green-600');
+                muteBtn.classList.add('bg-gray-500');
+            }
+        });
+
+        // دکمه تکرار
+        const loopBtn = element.querySelector('.loopBtn');
+        loopBtn.addEventListener('click', () => {
+            track.isLooped = !track.isLooped;
+            if (track.isLooped) {
+                loopBtn.classList.remove('bg-yellow-500');
+                loopBtn.classList.add('bg-green-500');
+            } else {
+                loopBtn.classList.remove('bg-green-500');
+                loopBtn.classList.add('bg-yellow-500');
+            }
+        });
+        
+        // دکمه ضبط
+        element.querySelector('.recordBtn').addEventListener('click', async () => {
+            activeTrackForRecording = track;
+            await openRecordModal();
+        });
+
+        // هماهنگ‌سازی کنترل‌های ولوم
+        syncControls(`volume-${id}`, `volume-${id}-num`, `volume-${id}-up`, `volume-${id}-down`, (value) => {
+            if (!track.isMuted) track.gainNode.gain.value = value;
+        });
+
+        // هماهنگ‌سازی کنترل‌های پنینگ
+        syncControls(`pan-${id}`, `pan-${id}-num`, `pan-${id}-up`, `pan-${id}-down`, (value) => {
+            panNode.pan.value = value;
+        });
+
+        // هماهنگ‌سازی کنترل‌های اکولایزر
+        syncControls(`eq-low-${id}`, `eq-low-${id}-num`, `eq-low-${id}-up`, `eq-low-${id}-down`, (value) => {
+            lowEq.gain.value = value;
+        });
+        syncControls(`eq-mid-${id}`, `eq-mid-${id}-num`, `eq-mid-${id}-up`, `eq-mid-${id}-down`, (value) => {
+            midEq.gain.value = value;
+        });
+        syncControls(`eq-high-${id}`, `eq-high-${id}-num`, `eq-high-${id}-up`, `eq-high-${id}-down`, (value) => {
+            highEq.gain.value = value;
+        });
+        
+        // هماهنگ‌سازی کنترل‌های اکو
+        syncControls(`echo-delay-${id}`, `echo-delay-${id}-num`, `echo-delay-${id}-up`, `echo-delay-${id}-down`, (value) => {
+            delayNode.delayTime.value = value;
+        });
+        syncControls(`echo-feedback-${id}`, `echo-feedback-${id}-num`, `echo-feedback-${id}-up`, `echo-feedback-${id}-down`, (value) => {
+            feedbackNode.gain.value = value;
+        });
+        syncControls(`echo-wet-${id}`, `echo-wet-${id}-num`, `echo-wet-${id}-up`, `echo-wet-${id}-down`, (value) => {
+            echoWetGain.gain.value = value;
+        });
+        
+        // هماهنگ‌سازی کنترل‌های ریورب
+        syncControls(`reverb-amount-${id}`, `reverb-amount-${id}-num`, `reverb-amount-${id}-up`, `reverb-amount-${id}-down`, (value) => {
+            reverbWetGain.gain.value = value;
+        });
+
+        // کنترل برش
+        const trimStartInput = element.querySelector(`#trim-start-${id}`);
+        const trimEndInput = element.querySelector(`#trim-end-${id}`);
+        const trimStartNum = element.querySelector(`#trim-start-${id}-num`);
+        const trimEndNum = element.querySelector(`#trim-end-${id}-num`);
+        const trimStartUpBtn = element.querySelector(`#trim-start-${id}-up`);
+        const trimStartDownBtn = element.querySelector(`#trim-start-${id}-down`);
+        const trimEndUpBtn = element.querySelector(`#trim-end-${id}-up`);
+        const trimEndDownBtn = element.querySelector(`#trim-end-${id}-down`);
+        
+        syncControls(`trim-start-${id}`, `trim-start-${id}-num`, `trim-start-${id}-up`, `trim-start-${id}-down`);
+        syncControls(`trim-end-${id}`, `trim-end-${id}-num`, `trim-end-${id}-up`, `trim-end-${id}-down`);
+        
+        element.querySelector('.trimApplyBtn').addEventListener('click', () => {
+            applyTrim(track);
+        });
+
+        // آکوردئون برای بخش‌های افکت
+        const accordionHeaders = element.querySelectorAll('.accordion-header');
+        accordionHeaders.forEach(header => {
+            header.addEventListener('click', () => {
+                const content = header.nextElementSibling;
+                const chevron = header.querySelector('.chevron');
+                content.classList.toggle('open');
+                chevron.classList.toggle('rotated');
+            });
+        });
+    }
+    
+    // تابع کمکی برای به‌روزرسانی اسلایدرهای برش
+    function updateTrimSliders(track) {
+        const { id, buffer } = track;
+        if (buffer) {
+            const duration = buffer.duration;
+            const trimStartInput = document.getElementById(`trim-start-${id}`);
+            const trimEndInput = document.getElementById(`trim-end-${id}`);
+            const trimStartNum = document.getElementById(`trim-start-${id}-num`);
+            const trimEndNum = document.getElementById(`trim-end-${id}-num`);
+
+            trimStartInput.max = duration;
+            trimEndInput.max = duration;
+            trimEndInput.value = duration;
+            trimStartNum.max = duration;
+            trimEndNum.max = duration;
+            trimEndNum.value = duration.toFixed(2);
+        }
+    }
+    
+    // تابع اعمال برش
+    async function applyTrim(track) {
+        if (!track.buffer) {
+            showMessage('لطفاً ابتدا یک فایل صوتی بارگذاری یا ضبط کنید.', 'error');
+            return;
+        }
+
+        const trimmedStart = parseFloat(document.getElementById(`trim-start-${track.id}-num`).value);
+        const trimmedEnd = parseFloat(document.getElementById(`trim-end-${track.id}-num`).value);
+
+        if (trimmedStart >= trimmedEnd) {
+            showMessage('زمان شروع برش باید کمتر از زمان پایان باشد.', 'error');
+            return;
+        }
+
+        const { buffer } = track;
+        const trimmedDuration = trimmedEnd - trimmedStart;
+        const sampleRate = buffer.sampleRate;
+        const newBuffer = audioCtx.createBuffer(buffer.numberOfChannels, Math.ceil(trimmedDuration * sampleRate), sampleRate);
+        
+        for (let i = 0; i < buffer.numberOfChannels; i++) {
+            const channelData = buffer.getChannelData(i);
+            const newChannelData = newBuffer.getChannelData(i);
+            const startOffset = Math.floor(trimmedStart * sampleRate);
+            
+            for (let j = 0; j < newChannelData.length; j++) {
+                newChannelData[j] = channelData[startOffset + j] || 0;
+            }
+        }
+        
+        track.trimmedBuffer = newBuffer;
+        track.duration = newBuffer.duration;
+        updateTotalDuration();
+        showMessage('برش صدا با موفقیت اعمال شد.', 'success');
+    }
+
+    // تابع کمکی برای رمزگشایی فایل صوتی
+    function decodeFile(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = async () => {
+                try {
+                    const buffer = await audioCtx.decodeAudioData(reader.result);
+                    resolve(buffer);
+                } catch (e) {
+                    reject(e);
+                }
+            };
+            reader.onerror = reject;
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+    // تابع به‌روزرسانی نوار پیمایش به صورت روان
+    function updateScrubber() {
+        // محاسبه موقعیت پخش بر حسب ثانیه
+        currentPlaybackPosition = audioCtx.currentTime - startTime;
+        
+        // اگر پخش به پایان رسیده
+        if (currentPlaybackPosition >= totalDuration) {
+            stopPlayback();
+            timeScrubber.value = 100; // نوار را به انتهای 100% می‌رسانیم
+        } else {
+            // محاسبه مقدار نوار پیمایش بر اساس درصد
+            if (totalDuration > 0) {
+                timeScrubber.value = (currentPlaybackPosition / totalDuration) * 100;
+            } else {
+                timeScrubber.value = 0;
+            }
+            playbackAnimationId = requestAnimationFrame(updateScrubber);
+        }
+    }
+    
+    // تابع مدیریت پخش از ابتدا
+    function playFromStart() {
+        stopPlayback(); // ابتدا پخش فعلی را متوقف می‌کنیم
+        currentPlaybackPosition = 0; // موقعیت را به صفر برمی‌گردانیم
+        timeScrubber.value = 0;
+        startPlayback();
+    }
+    
+    // تابع مدیریت پخش (مکث/ادامه)
+    function startPlayback() {
+        if (isPlaying || totalDuration === 0) {
+            return;
+        }
+
+        if (tracks.length === 0 || tracks.every(t => !t.buffer)) {
+            showMessage('لطفاً ابتدا یک یا چند فایل صوتی بارگذاری یا ضبط کنید.', 'error');
+            return;
+        }
+
+        isPlaying = true;
+        
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+
+        startTime = audioCtx.currentTime - currentPlaybackPosition;
+        
+        tracks.forEach(track => {
+            if (track.buffer) {
+                if (track.source) {
+                    track.source.stop();
+                    track.source.disconnect();
+                }
+
+                track.source = audioCtx.createBufferSource();
+                track.source.buffer = track.trimmedBuffer || track.buffer;
+                track.source.loop = track.isLooped;
+
+                track.source.connect(track.trackInputGain);
+                
+                track.source.start(0, currentPlaybackPosition);
+                track.isPlaying = true;
+            }
+        });
+
+        // شروع حلقه انیمیشن برای به‌روزرسانی روان نوار پیمایش
+        playbackAnimationId = requestAnimationFrame(updateScrubber);
+    }
+    
+    function stopPlayback() {
+        if (!isPlaying) {
+            return;
+        }
+
+        isPlaying = false;
+        cancelAnimationFrame(playbackAnimationId); // توقف حلقه انیمیشن
+        audioCtx.suspend();
+
+        tracks.forEach(track => {
+            if (track.source) {
+                try {
+                    track.source.stop();
+                    track.source.disconnect();
+                    track.source = null;
+                } catch(e) {
+                    console.error("خطا در توقف پخش:", e);
+                }
+            }
+        });
+    }
+
+    // دکمه پخش از ابتدا
+    playFromStartBtn.addEventListener('click', playFromStart);
+
+    // دکمه پخش/ادامه
+    playBtn.addEventListener('click', startPlayback);
+    
+    // دکمه مکث
+    pauseBtn.addEventListener('click', stopPlayback);
+
+    // نوار پیمایش
+    timeScrubber.addEventListener('input', (e) => {
+        // موقعیت پخش را به صورت دستی بر اساس درصد تغییر می‌دهیم
+        const newPercentage = parseFloat(e.target.value);
+        if (totalDuration > 0) {
+            const newPosition = (newPercentage / 100) * totalDuration;
+            if (isPlaying) {
+                stopPlayback();
+                currentPlaybackPosition = newPosition;
+                startPlayback();
+            } else {
+                currentPlaybackPosition = newPosition;
+            }
+        }
+    });
+
+    // کنترل ولوم اصلی
+    syncControls('masterVolume', 'masterVolume-num', 'masterVolume-up', 'masterVolume-down', (value) => {
+        masterGain.gain.value = value;
+    });
+
+    // کنترل‌های اکولایزر سراسری
+    syncControls('master-eq-low', 'master-eq-low-num', 'master-eq-low-up', 'master-eq-low-down', (value) => {
+        masterLowEq.gain.value = value;
+    });
+    syncControls('master-eq-mid', 'master-eq-mid-num', 'master-eq-mid-up', 'master-eq-mid-down', (value) => {
+        masterMidEq.gain.value = value;
+    });
+    syncControls('master-eq-high', 'master-eq-high-num', 'master-eq-high-up', 'master-eq-high-down', (value) => {
+        masterHighEq.gain.value = value;
+    });
+
+    // تابع باز کردن مودال ضبط
+    async function openRecordModal() {
+        // بررسی کنید که آیا در یک محیط امن (HTTPS) هستیم یا خیر
+        if (window.location.protocol !== 'https:') {
+            showMessage('خطا: برای استفاده از میکروفون، باید از HTTPS استفاده کنید. لطفاً این صفحه را از طریق یک لینک امن (https://) باز کنید.', 'error');
+            return;
+        }
+
+        if (isRecording) {
+            showMessage('در حال حاضر یک عملیات ضبط در حال انجام است.', 'info');
+            return;
+        }
+        
+        try {
+            // درخواست دسترسی به میکروفون
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            
+            // نمایش مودال
+            recordModal.classList.remove('hidden');
+            recordModal.classList.add('flex');
+            
+            // تنظیم رویدادهای دکمه‌ها
+            startRecordingBtn.onclick = () => {
+                if (!isRecording) {
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+                    isRecording = true;
+                    recordingStatus.textContent = 'در حال ضبط...';
+                    startRecordingBtn.classList.add('hidden');
+                    stopRecordingBtn.classList.remove('hidden');
+
+                    mediaRecorder.ondataavailable = (e) => {
+                        audioChunks.push(e.data);
+                    };
+
+                    mediaRecorder.onstop = async () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                        try {
+                            const audioBuffer = await decodeFile(audioBlob);
+                            
+                            if (activeTrackForRecording) {
+                                activeTrackForRecording.buffer = audioBuffer;
+                                activeTrackForRecording.duration = audioBuffer.duration;
+                                activeTrackForRecording.trimmedEnd = audioBuffer.duration;
+                                activeTrackForRecording.element.querySelector('span').textContent = `ضبط ${activeTrackForRecording.id + 1}`;
+                                updateTrimSliders(activeTrackForRecording);
+                                updateTotalDuration();
+                            } else {
+                                addTrack(audioBuffer, `ضبط ${tracks.length + 1}`, true);
+                            }
+                            showMessage('صدای شما با موفقیت ضبط و به تراک اضافه شد.', 'success');
+                        } catch (e) {
+                            showMessage('خطا در رمزگشایی فایل صوتی ضبط شده.', 'error');
+                            console.error(e);
+                        }
+
+                        isRecording = false;
+                        recordingStatus.textContent = 'آماده برای ضبط.';
+                        startRecordingBtn.classList.remove('hidden');
+                        stopRecordingBtn.classList.add('hidden');
+                        recordModal.classList.add('hidden');
+                        recordModal.classList.remove('flex');
+                        stream.getTracks().forEach(track => track.stop());
+                    };
+                    mediaRecorder.start();
+                }
+            };
+
+            stopRecordingBtn.onclick = () => {
+                if (mediaRecorder && mediaRecorder.state === 'recording') {
+                    mediaRecorder.stop();
+                }
+            };
+            
+            cancelRecordingBtn.onclick = () => {
+                if (mediaRecorder && mediaRecorder.state === 'recording') {
+                    mediaRecorder.stop();
+                }
+                isRecording = false;
+                recordingStatus.textContent = 'آماده برای ضبط.';
+                startRecordingBtn.classList.remove('hidden');
+                stopRecordingBtn.classList.add('hidden');
+                recordModal.classList.add('hidden');
+                recordModal.classList.remove('flex');
+                stream.getTracks().forEach(track => track.stop());
+            };
+            
+        } catch (err) {
+            // مدیریت خطای دسترسی به میکروفون
+            showMessage(`خطا در دسترسی به میکروفون: ${err.message}. لطفاً مطمئن شوید مرورگر شما اجازه استفاده از میکروفون را دارد.`, 'error');
+            console.error("خطا در دسترسی به میکروفون:", err);
+            recordModal.classList.add('hidden');
+            recordModal.classList.remove('flex');
+        }
+    }
+
+    // دکمه دانلود
+    downloadBtn.addEventListener('click', async () => {
+        if (tracks.length === 0) {
+            showMessage('هیچ تراکی برای دانلود وجود ندارد.', 'error');
+            return;
+        }
+
+        showMessage('در حال میکس و آماده‌سازی فایل برای دانلود. لطفاً منتظر بمانید...', 'info');
+
+        // ایجاد یک OfflineAudioContext برای رندر کردن نهایی
+        const offlineCtx = new OfflineAudioContext(2, totalDuration * audioCtx.sampleRate, audioCtx.sampleRate);
+        
+        const masterLowEqOffline = offlineCtx.createBiquadFilter();
+        masterLowEqOffline.type = 'lowshelf';
+        masterLowEqOffline.frequency.value = masterLowEq.frequency.value;
+        masterLowEqOffline.gain.value = masterLowEq.gain.value;
+
+        const masterMidEqOffline = offlineCtx.createBiquadFilter();
+        masterMidEqOffline.type = 'peaking';
+        masterMidEqOffline.frequency.value = masterMidEq.frequency.value;
+        masterMidEqOffline.Q.value = masterMidEq.Q.value;
+        masterMidEqOffline.gain.value = masterMidEq.gain.value;
+
+        const masterHighEqOffline = offlineCtx.createBiquadFilter();
+        masterHighEqOffline.type = 'highshelf';
+        masterHighEqOffline.frequency.value = masterHighEq.frequency.value;
+        masterHighEqOffline.gain.value = masterHighEq.gain.value;
+
+        const masterGainOffline = offlineCtx.createGain();
+        masterGainOffline.gain.value = masterGain.gain.value;
+        
+        const masterCompressorOffline = offlineCtx.createDynamicsCompressor();
+        
+        masterGainOffline.connect(masterLowEqOffline);
+        masterLowEqOffline.connect(masterMidEqOffline);
+        masterMidEqOffline.connect(masterHighEqOffline);
+        masterHighEqOffline.connect(masterCompressorOffline);
+        masterCompressorOffline.connect(offlineCtx.destination);
+        
+        tracks.forEach(track => {
+            if (track.buffer && !track.isMuted) {
+                const source = offlineCtx.createBufferSource();
+                source.buffer = track.trimmedBuffer || track.buffer;
+                source.loop = track.isLooped;
+
+                const gainNode = offlineCtx.createGain();
+                gainNode.gain.value = track.gainNode.gain.value;
+
+                const panNode = offlineCtx.createStereoPanner();
+                panNode.pan.value = track.panNode.pan.value;
+
+                const lowEq = offlineCtx.createBiquadFilter();
+                lowEq.type = 'lowshelf';
+                lowEq.frequency.value = track.lowEq.frequency.value;
+                lowEq.gain.value = track.lowEq.gain.value;
+
+                const midEq = offlineCtx.createBiquadFilter();
+                midEq.type = 'peaking';
+                midEq.frequency.value = track.midEq.frequency.value;
+                midEq.Q.value = track.midEq.Q.value;
+                midEq.gain.value = track.midEq.gain.value;
+
+                const highEq = offlineCtx.createBiquadFilter();
+                highEq.type = 'highshelf';
+                highEq.frequency.value = track.highEq.frequency.value;
+                highEq.gain.value = track.highEq.gain.value;
+                
+                // گره‌های افکت اکو
+                const delayNode = offlineCtx.createDelay(8); // حداکثر تاخیر 8 ثانیه
+                delayNode.delayTime.value = track.delayNode.delayTime.value;
+                const feedbackNode = offlineCtx.createGain();
+                feedbackNode.gain.value = track.feedbackNode.gain.value;
+                const echoWetGain = offlineCtx.createGain();
+                echoWetGain.gain.value = track.echoWetGain.gain.value;
+                delayNode.connect(feedbackNode);
+                feedbackNode.connect(delayNode);
+                feedbackNode.connect(echoWetGain);
+                
+                // گره‌های افکت ریورب
+                const convolverNode = offlineCtx.createConvolver();
+                convolverNode.buffer = impulseResponseBuffer;
+                const reverbWetGain = offlineCtx.createGain();
+                reverbWetGain.gain.value = track.reverbWetGain.gain.value;
+
+                // مسیر اصلی (Dry)
+                source.connect(lowEq);
+                lowEq.connect(midEq);
+                midEq.connect(highEq);
+                highEq.connect(gainNode);
+                
+                // مسیر افکت‌ها (Wet)
+                highEq.connect(delayNode);
+                highEq.connect(convolverNode);
+                
+                // ترکیب سیگنال اصلی و افکت‌ها در یک گره نهایی
+                const finalMix = offlineCtx.createGain();
+                gainNode.connect(finalMix);
+                echoWetGain.connect(finalMix);
+                reverbWetGain.connect(finalMix);
+                finalMix.connect(panNode);
+                panNode.connect(masterGainOffline);
+                
+                source.start(0);
+            }
+        });
+
+        if (tracks.filter(t => t.buffer && !t.isMuted).length === 0) {
+            showMessage('لطفاً حداقل یک فایل صوتی برای میکس بارگذاری کنید و آن را خاموش نکنید.', 'error');
+            return;
+        }
+
+        try {
+            const renderedBuffer = await offlineCtx.startRendering();
+            const wavBlob = bufferToWav(renderedBuffer);
+            const a = document.createElement('a');
+            document.body.appendChild(a);
+            a.style = 'display: none';
+            const url = window.URL.createObjectURL(wavBlob);
+            a.href = url;
+            a.download = 'final_mix.wav';
+            a.click();
+            window.URL.revokeObjectURL(url);
+            showMessage('فایل صوتی نهایی با موفقیت آماده دانلود شد.', 'success');
+        } catch (e) {
+            showMessage('خطا در رندر کردن فایل صوتی. لطفاً دوباره تلاش کنید.', 'error');
+            console.error(e);
+        }
+    });
+    
+    // تابع کمکی برای تبدیل AudioBuffer به فایل WAV
+    function bufferToWav(audioBuffer) {
+        let numOfChan = audioBuffer.numberOfChannels;
+        let length = audioBuffer.length * numOfChan * 2 + 44;
+        let buffer = new ArrayBuffer(length);
+        let view = new DataView(buffer);
+        let channels = [];
+        let i, sample;
+        let offset = 0;
+        let pos = 0;
+
+        function setUint16(data) {
+            view.setUint16(pos, data, true);
+            pos += 2;
+        }
+
+        function setUint32(data) {
+            view.setUint32(pos, data, true);
+            pos += 4;
+        }
+
+        setUint32(0x46464952); // "RIFF"
+        setUint32(length - 8); // file length - 8
+        setUint32(0x45564157); // "WAVE"
+        setUint32(0x20746d66); // "fmt " chunk
+        setUint32(16); // length = 16
+        setUint16(1); // PCM (uncompressed)
+        setUint16(numOfChan);
+        setUint32(audioBuffer.sampleRate);
+        setUint32(audioBuffer.sampleRate * 2 * numOfChan); // avg. bytes/sec
+        setUint16(numOfChan * 2); // block-align
+        setUint16(16); // 16-bit
+        setUint32(0x61746164); // "data" chunk
+        setUint32(length - pos - 4); // chunk length
+
+        for (i = 0; i < audioBuffer.numberOfChannels; i++) {
+            channels.push(audioBuffer.getChannelData(i));
+        }
+        
+        while(pos < length) {
+            for (i = 0; i < numOfChan; i++) {
+                sample = Math.max(-1, Math.min(1, channels[i][offset])); // clamp
+                sample = (sample < 0 ? sample * 0x8000 : sample * 0x7FFF);
+                view.setInt16(pos, sample, true);
+                pos += 2;
+            }
+            offset++
+        }
+
+        return new Blob([buffer], { type: 'audio/wav' });
+    }
+    
+    // آکوردئون برای بخش‌های افکت
+    const accordionHeaders = document.querySelectorAll('.accordion-header');
+    accordionHeaders.forEach(header => {
+        header.addEventListener('click', () => {
+            const content = header.nextElementSibling;
+            const chevron = header.querySelector('.chevron');
+            content.classList.toggle('open');
+            chevron.classList.toggle('rotated');
+        });
+    });
+
+    // دکمه اضافه کردن تراک
+    addTrackBtn.addEventListener('click', () => {
+        addTrack(null, 'تراک جدید');
+        showMessage('یک تراک جدید اضافه شد. برای بارگذاری فایل، روی "بارگذاری فایل" کلیک کنید.');
+    });
+
+    // اجرای اولیه برای اضافه کردن یک تراک پیش‌فرض
+    addTrack(null, 'تراک ۱');
+
+</script>
+
+</body>
+</html>
